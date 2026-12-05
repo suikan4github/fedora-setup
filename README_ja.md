@@ -4,6 +4,12 @@ Fedora KDE 環境をセットアップするためのスクリプトをまとめ
 
 スクリプトによる作業内容は、[実用FedoraKDE設定](https://zenn.dev/seiichihorie/books/20260714-practical-fedora)に沿っています。
 
+## 検証済み環境
+
+- Fedora KDE 45
+- Fedora Kinoite 45
+- Fujitsu FMV LIFEBOOK U9311
+
 ## 使い方
 前提条件として、Fedora KDE / Fedora Kinoite がインストールされていることを確認してください。以下の作業は、OSインストール後に始めます。
 

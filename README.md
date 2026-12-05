@@ -6,6 +6,8 @@ This repository contains scripts to set up a Fedora KDE environment.
 
 The scripts follow the procedures outlined in [Practical Fedora KDE Setup](https://zenn.dev/seiichihorie/books/20260714-practical-fedora).
 
+## Tested Environments
+
 ## Usage
 
 Before starting, make sure you have installed Fedora KDE or Fedora Kinoite. The following steps should be performed after OS installation.
