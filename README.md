@@ -1,6 +1,6 @@
 # fedora-setup
 
-[🇯🇵 日本語版](README_ja.md)
+[日本語版](README_ja.md)
 
 This repository contains scripts to set up a Fedora KDE environment.
 
