@@ -7,6 +7,9 @@ This repository contains scripts to set up a Fedora KDE environment.
 The scripts follow the procedures outlined in [Practical Fedora KDE Setup](https://zenn.dev/seiichihorie/books/20260714-practical-fedora).
 
 ## Tested Environments
+- Fedora 45 KDE
+- Fedora Kinoite 45
+- FMV LIFEBOOK U9311 (vendor FUJITSU, 11th gen Intel CPU)
 
 ## Usage
 
