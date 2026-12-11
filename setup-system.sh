@@ -215,4 +215,7 @@ fi
 echo "All installation and modification steps completed" >> log.txt
 echo "All installation and modification steps completed"
 echo "logs can be found in log.txt" 
+echo "System will be automatically restart."
+for i in {10..1}; do printf "\r%2d" $i; sleep 1 ;done
+echo 
 echo 'Do "systemctl reboot" to apply all changes'

@@ -36,7 +36,7 @@ The system will automatically reboot after completion.
 ./setup-system.sh
 ```
 
-The system will automatically reboot after completion.
+The system will automatically reboot after completion. See log.txt for details.
 
 ## What the scripts do
 
