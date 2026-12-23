@@ -2,69 +2,69 @@
 
 install_fcitx5_and_mozc(){
     if [ "$FCITX5_ENABLED" = true ]; then
-        echo "Installing Fcitx5 and Mozc..." >> log.txt
+        echo "Installing Fcitx5 and Mozc..." >> "$LOG_FILE"
         flatpak install -y flathub org.fcitx.Fcitx5 org.fcitx.Fcitx5.Addon.Mozc
         if [ $? -eq 0 ]; then
-            echo "Fcitx5 and Mozc installed successfully" >> log.txt
+            echo "Fcitx5 and Mozc installed successfully" >> "$LOG_FILE"
         else
-            echo "Failed to install Fcitx5 and Mozc" >> log.txt
+            echo "Failed to install Fcitx5 and Mozc" >> "$LOG_FILE"
         fi
-        echo "----------------------------------------" >> log.txt
+        echo "----------------------------------------" >> "$LOG_FILE"
     fi
 }
 
 install_firefox_for_kinoite(){
-    echo "Installing Firefox for Fedora Atomic Desktop (Kinoite)..." >> log.txt
+    echo "Installing Firefox for Fedora Atomic Desktop (Kinoite)..." >> "$LOG_FILE"
     if [ -e /run/ostree-booted ]; then
         flatpak install -y flathub org.mozilla.firefox
         if [ $? -eq 0 ]; then
-            echo "Firefox installed successfully" >> log.txt
+            echo "Firefox installed successfully" >> "$LOG_FILE"
         else
-            echo "Failed to install Firefox" >> log.txt
+            echo "Failed to install Firefox" >> "$LOG_FILE"
         fi
     else
-        echo "Skipping Firefox installation as the system is not Fedora Atomic Desktop (Kinoite)" >> log.txt
+        echo "Skipping Firefox installation as the system is not Fedora Atomic Desktop (Kinoite)" >> "$LOG_FILE"
     fi
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 }
 
 setup_swapfile_with_zswap(){
-    echo "Setting up swapfile..." >> log.txt
+    echo "Setting up swapfile..." >> "$LOG_FILE"
     setup_swapfile
     if [ $? -eq 0 ]; then
-        echo "Swapfile setup successfully" >> log.txt
+        echo "Swapfile setup successfully" >> "$LOG_FILE"
     else
-        echo "Swapfile setup failed" >> log.txt
+        echo "Swapfile setup failed" >> "$LOG_FILE"
     fi
 
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 
-    echo "Disabling zram..." >> log.txt
+    echo "Disabling zram..." >> "$LOG_FILE"
     disable_zram
     if [ $? -eq 0 ]; then
-        echo "Zram disabled successfully" >> log.txt
+        echo "Zram disabled successfully" >> "$LOG_FILE"
     else
-        echo "Failed to disable zram" >> log.txt
+        echo "Failed to disable zram" >> "$LOG_FILE"
     fi
 
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 
     # Enable the zswap permanently
-    echo "Enabling zswap permanently..." >> log.txt
+    echo "Enabling zswap permanently..." >> "$LOG_FILE"
     cat << EOF | sudo tee /etc/tmpfiles.d/zswap.conf > /dev/null
 # type  path                                   mode   user   group   age   argument
 w       /sys/module/zswap/parameters/enabled   -      -      -       -     Y
 EOF
 
-    echo "Zswap enabled permanently" >> log.txt
+    echo "Zswap enabled permanently" >> "$LOG_FILE"
 
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 }
 
 setup_swapfile() {
     # In the following awk command, we calculate the swap file size based on the above variables. After stripping the units.
     SWAPSIZE=$(LC_ALL=C awk -v sv="$SIZE_VIRTUAL_MEMORY" -v sm="$SIZE_MAIN_MEMORY" 'BEGIN{printf "%.0fM\n", (sv - 1.4 * sm)*1024}')
-    echo SWAPSIZE is $SWAPSIZE >> log.txt
+    echo SWAPSIZE is $SWAPSIZE >> "$LOG_FILE"
 
     # SWAPSIZE definition check
     if [ -z "${SWAPSIZE}" ]; then
@@ -75,44 +75,44 @@ setup_swapfile() {
     # Create swapfile and set attributes
     sudo btrfs subvolume create /var/swap
     if [ $? -eq 0 ]; then
-        echo "Btrfs subvolume for swap created successfully" >> log.txt
+        echo "Btrfs subvolume for swap created successfully" >> "$LOG_FILE"
     else
-        echo "Failed to create Btrfs subvolume for swap" >> log.txt
+        echo "Failed to create Btrfs subvolume for swap" >> "$LOG_FILE"
         return 1
     fi
     sudo chattr +C /var/swap
     if [ $? -eq 0 ]; then
-        echo "Attributes set for /var/swap successfully" >> log.txt
+        echo "Attributes set for /var/swap successfully" >> "$LOG_FILE"
     else
-        echo "Failed to set attributes for /var/swap" >> log.txt
+        echo "Failed to set attributes for /var/swap" >> "$LOG_FILE"
         return 1
     fi
     sudo restorecon /var/swap
     if [ $? -eq 0 ]; then
-        echo "Restorecon applied successfully" >> log.txt
+        echo "Restorecon applied successfully" >> "$LOG_FILE"
     else
-        echo "Failed to apply restorecon" >> log.txt
+        echo "Failed to apply restorecon" >> "$LOG_FILE"
         return 1
     fi
     sudo mkswap --file -L SWAPFILE --size "$SWAPSIZE" /var/swap/swapfile
     if [ $? -eq 0 ]; then
-        echo "Swapfile created successfully" >> log.txt
+        echo "Swapfile created successfully" >> "$LOG_FILE"
     else
-        echo "Failed to create swapfile" >> log.txt
+        echo "Failed to create swapfile" >> "$LOG_FILE"
         return 1
     fi
     sudo bash -c 'echo /var/swap/swapfile none swap defaults,discard=once 0 0 >>/etc/fstab'
     if [ $? -eq 0 ]; then
-        echo "Fstab updated successfully" >> log.txt
+        echo "Fstab updated successfully" >> "$LOG_FILE"
     else
-        echo "Failed to update fstab" >> log.txt
+        echo "Failed to update fstab" >> "$LOG_FILE"
         return 1
     fi
     sudo swapon -av
     if [ $? -eq 0 ]; then
-        echo "Swap activated successfully" >> log.txt
+        echo "Swap activated successfully" >> "$LOG_FILE"
     else
-        echo "Failed to activate swap" >> log.txt
+        echo "Failed to activate swap" >> "$LOG_FILE"
         return 1
     fi
 
@@ -122,54 +122,54 @@ disable_zram() {
     # Disable the swap on zram0
     sudo swapoff /dev/zram0
     if [ $? -eq 0 ]; then
-        echo "Swap off for zram0 successful" >> log.txt
+        echo "Swap off for zram0 successful" >> "$LOG_FILE"
     else
-        echo "Failed to swap off zram0" >> log.txt
+        echo "Failed to swap off zram0" >> "$LOG_FILE"
         return 1
     fi
     # Unload the zram module to free up resources
     sudo modprobe -r zram
     if [ $? -eq 0 ]; then
-        echo "Zram module unloaded successfully" >> log.txt
+        echo "Zram module unloaded successfully" >> "$LOG_FILE"
     else
-        echo "Failed to unload zram module" >> log.txt
+        echo "Failed to unload zram module" >> "$LOG_FILE"
         return 1
     fi
     # Prevent zram to enable automatical at boot.
     sudo systemctl mask dev-zram0.swap
     if [ $? -eq 0 ]; then
-        echo "Zram swap masked successfully" >> log.txt
+        echo "Zram swap masked successfully" >> "$LOG_FILE"
     else
-        echo "Failed to mask zram swap" >> log.txt
+        echo "Failed to mask zram swap" >> "$LOG_FILE"
         return 1
     fi
 }
 
 install_and_configure_bitwarden(){
-    echo "Installing Bitwarden from Flatpak" >> log.txt
+    echo "Installing Bitwarden from Flatpak" >> "$LOG_FILE"
     flatpak install -y flathub com.bitwarden.desktop
     if [ $? -ne 0 ]; then
-        echo "Failed to install Bitwarden from Flatpak" >> log.txt
+        echo "Failed to install Bitwarden from Flatpak" >> "$LOG_FILE"
         return 1
     else
-        echo "Bitwarden installation completed successfully" >> log.txt
+        echo "Bitwarden installation completed successfully" >> "$LOG_FILE"
     fi
 
     # Use bitwarden as SSH agent
     echo export SSH_AUTH_SOCK=/home/$USER/.var/app/com.bitwarden.desktop/data/.bitwarden-ssh-agent.sock >> ~/.bashrc
 
-    # Allow bitwarden to unlock system. 
+    # Allow bitwarden to unlock system.
     sudo mkdir -p /etc/polkit-1/actions
     sudo wget -O /etc/polkit-1/actions/com.bitwarden.Bitwarden.policy https://raw.githubusercontent.com/bitwarden/clients/main/apps/desktop/resources/com.bitwarden.desktop.policy
     if [ $? -ne 0 ]; then
-        echo "Failed to download Bitwarden policy" >> log.txt
+        echo "Failed to download Bitwarden policy" >> "$LOG_FILE"
         return 1
     fi
     sudo chown root:root /etc/polkit-1/actions/com.bitwarden.Bitwarden.policy
     sudo chcon system_u:object_r:usr_t:s0 /etc/polkit-1/actions/com.bitwarden.Bitwarden.policy
 
     # Create channel for Mozilla as workaround for Bitwarden integration
-    mkdir -p ~/.mozilla 
+    mkdir -p ~/.mozilla
 
 
 }
@@ -184,8 +184,8 @@ install_vscode(){
         sudo rpm-ostree install code -y
     else
         echo "Environment: Standard Fedora (Package-based / Workstation)"
-        dnf check-update -y 
-        sudo dnf install -y code 
+        dnf check-update -y
+        sudo dnf install -y code
     fi
 }
 
@@ -195,7 +195,7 @@ install_tailscale(){
         # Download the Tailscale repository configuration file and install Tailscale
         sudo curl -fsSL https://pkgs.tailscale.com/stable/fedora/tailscale.repo -o /etc/yum.repos.d/tailscale.repo
         # To save the `systemctl enalbe --now tailscaled.service` after restart,
-        # we create a symbolic link here. 
+        # we create a symbolic link here.
         sudo mkdir -p /etc/systemd/system/multi-user.target.wants
         sudo ln -sf /usr/lib/systemd/system/tailscaled.service /etc/systemd/system/multi-user.target.wants/tailscaled.service
         # Install Tailscale using rpm-ostree
@@ -226,51 +226,51 @@ modify_user_places(){
     local source="$HOME/$japanese"
     local destination="$HOME/$english"
     local entry
-    echo "Modifying user places: $japanese -> $english" >> log.txt
+    echo "Modifying user places: $japanese -> $english" >> "$LOG_FILE"
 
     encoded_japanese=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$japanese'))")
     local xbel_file="$HOME/.local/share/user-places.xbel"
     if [ -f "$xbel_file" ] && grep -q "$encoded_japanese" "$xbel_file"; then
         if ! sed -i "s|$encoded_japanese|$english|g" "$xbel_file"; then
-            echo "Failed to modify user places file: $xbel_file" >> log.txt
+            echo "Failed to modify user places file: $xbel_file" >> "$LOG_FILE"
             return 1
         fi
     elif [ "$bookmark_optional" = true ]; then
-        echo "No Dolphin shortcut to update for $japanese; continuing user directory migration" >> log.txt
+        echo "No Dolphin shortcut to update for $japanese; continuing user directory migration" >> "$LOG_FILE"
     elif [ ! -f "$xbel_file" ]; then
-        echo "User places file not found: $xbel_file" >> log.txt
+        echo "User places file not found: $xbel_file" >> "$LOG_FILE"
         return 1
     else
-        echo "Encoded Japanese string not found in user places file: $encoded_japanese" >> log.txt
+        echo "Encoded Japanese string not found in user places file: $encoded_japanese" >> "$LOG_FILE"
         return 1
     fi
 
     if [ -L "$source" ]; then
-        echo "Cannot migrate symlinked user directory: $source" >> log.txt
+        echo "Cannot migrate symlinked user directory: $source" >> "$LOG_FILE"
         return 1
     fi
     if [ -d "$source" ]; then
         if ! mkdir -p -- "$destination"; then
-            echo "Failed to create user directory: $destination" >> log.txt
+            echo "Failed to create user directory: $destination" >> "$LOG_FILE"
             return 1
         fi
         for entry in "$source"/* "$source"/.[!.]* "$source"/..?*; do
             [ -e "$entry" ] || [ -L "$entry" ] || continue
             if [ -e "$destination/${entry##*/}" ] || [ -L "$destination/${entry##*/}" ]; then
-                echo "User directory entry already exists at destination: $entry" >> log.txt
+                echo "User directory entry already exists at destination: $entry" >> "$LOG_FILE"
                 return 1
             fi
             if ! mv -nT -- "$entry" "$destination/${entry##*/}"; then
-                echo "Failed to move user directory entry: $entry" >> log.txt
+                echo "Failed to move user directory entry: $entry" >> "$LOG_FILE"
                 return 1
             fi
             if [ -e "$entry" ] || [ -L "$entry" ]; then
-                echo "User directory entry already exists at destination: $entry" >> log.txt
+                echo "User directory entry already exists at destination: $entry" >> "$LOG_FILE"
                 return 1
             fi
         done
         if ! rmdir -- "$source"; then
-            echo "Failed to remove user directory: $source" >> log.txt
+            echo "Failed to remove user directory: $source" >> "$LOG_FILE"
             return 1
         fi
     fi
@@ -287,7 +287,7 @@ install_fingerprint_driver(){
     if [ ! -e ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm ]; then
         wget -P /tmp https://github.com/suikan4github/nb2033u-libfprint-fedora/releases/download/1.94.100-1.99.nb2033u/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
         if [ $? -ne 0 ]; then
-            echo "Failed to download libfprint RPM" >> log.txt
+            echo "Failed to download libfprint RPM" >> "$LOG_FILE"
             exit 1
         fi
     fi
@@ -297,7 +297,7 @@ install_fingerprint_driver(){
         # Override libfprint with the local package.
         sudo rpm-ostree override replace /tmp/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
         if [ $? -ne 0 ]; then
-            echo "Failed to override libfprint RPM" >> log.txt
+            echo "Failed to override libfprint RPM" >> "$LOG_FILE"
             exit 1
         fi
     else
@@ -305,15 +305,15 @@ install_fingerprint_driver(){
         # Replace libfprint with the local package.
         sudo dnf upgrade /tmp/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
         if [ $? -ne 0 ]; then
-            echo "Failed to upgrade libfprint RPM" >> log.txt
+            echo "Failed to upgrade libfprint RPM" >> "$LOG_FILE"
             exit 1
         fi
     fi
 }
 
 extend_grub_timeout() {
-    echo "Extending GRUB timeout..." >> log.txt
-    # From Fedora At    omic Desktop (ostree) 45, the /boot/grub2 is mounted as read-only, 
+    echo "Extending GRUB timeout..." >> "$LOG_FILE"
+    # From Fedora At    omic Desktop (ostree) 45, the /boot/grub2 is mounted as read-only,
     # so we need to remount /boot as read-write tentatively.
     REMOUNT_REQUIRED=false
     if [ -e /run/ostree-booted ]; then
@@ -332,8 +332,8 @@ extend_grub_timeout() {
     if [ "$REMOUNT_REQUIRED" = true ]; then
         sudo mount -o remount,ro /boot
     fi
-    echo "GRUB timeout extension completed" >> log.txt
-    echo "----------------------------------------" >> log.txt
+    echo "GRUB timeout extension completed" >> "$LOG_FILE"
+    echo "----------------------------------------" >> "$LOG_FILE"
 }
 
 install_charge_limit_service(){
@@ -341,7 +341,7 @@ install_charge_limit_service(){
     CHARGE_API=/sys/class/power_supply/CMB1/charge_control_end_threshold
     SERVICE=/etc/systemd/system/battery-threshold-resume.service
 
-    echo "Installing charge limit service..." >> log.txt
+    echo "Installing charge limit service..." >> "$LOG_FILE"
     if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
 
         # Write to configuration file
@@ -364,51 +364,49 @@ EOF
         sudo systemctl enable --now battery-threshold-resume.service
 
     else
-        echo "Skipping charge limit service installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
+        echo "Skipping charge limit service installation as the system is not Fujitsu with 11th Gen Intel CPU" >> "$LOG_FILE"
     fi
-    echo "Charge limit service installation completed" >> log.txt
-    echo "----------------------------------------" >> log.txt
+    echo "Charge limit service installation completed" >> "$LOG_FILE"
+    echo "----------------------------------------" >> "$LOG_FILE"
 }
 
 install_fingerprint() {
     # Install finger print driver only when the system is FUJITSU and 11th Gen Intel CPU
-    echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt
+    echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> "$LOG_FILE"
     if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
-        # Install fingerprint driver
-        echo "Installing fingerprint driver for Fujitsu with 11th Gen Intel CPU" >> log.txt
-        # Add the actual installation commands here
+        echo "Installing fingerprint driver for Fujitsu with 11th Gen Intel CPU" >> "$LOG_FILE"
         install_fingerprint_driver
-        echo "Fingerprint driver installation completed" >> log.txt
+        echo "Fingerprint driver installation completed" >> "$LOG_FILE"
     else
-        echo "Skipping fingerprint driver installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
+        echo "Skipping fingerprint driver installation as the system is not Fujitsu with 11th Gen Intel CPU" >> "$LOG_FILE"
     fi
 
     # Enable fingerprint authentication feature
     sudo authselect enable-feature with-fingerprint
     if [ $? -ne 0 ]; then
-        echo "Failed to enable fingerprint authentication feature" >> log.txt
+        echo "Failed to enable fingerprint authentication feature" >> "$LOG_FILE"
     else
-        echo "Fingerprint authentication feature enabled successfully" >> log.txt
+        echo "Fingerprint authentication feature enabled successfully" >> "$LOG_FILE"
     fi
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 }
 
 apply_acpi_patch() {
     # Apply ACPI patch only when the manufacture is Fujitsu and the CPU is 11th gen Tiger Lake
-    echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt
+    echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> "$LOG_FILE"
     if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
         # Apply ACPI patch for U9311
         git clone https://github.com/suikan4github/u9311-acpi-patch-fedora.git
         cd u9311-acpi-patch-fedora
         if ./build-and-install.sh; then
-            echo "ACPI patch applied successfully" >> log.txt
+            echo "ACPI patch applied successfully" >> "$LOG_FILE"
         else
-            echo "Failed to apply ACPI patch" >> log.txt
+            echo "Failed to apply ACPI patch" >> "$LOG_FILE"
         fi
-        cd .. && rm -rf u9311-acpi-patch-fedora 
+        cd .. && rm -rf u9311-acpi-patch-fedora
     else
-        echo "Skipping ACPI patch as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
+        echo "Skipping ACPI patch as the system is not Fujitsu with 11th Gen Intel CPU" >> "$LOG_FILE"
     fi
 
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 }

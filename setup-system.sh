@@ -35,6 +35,16 @@ CHARGE_LIMIT_SERVICE_ENABLED=true
 ACPI_PATCH_ENABLED=true
 FINGERPRINT_DRIVER_ENABLED=true
 
+# Define the log file path.
+# This log file path will be used by the functions defined in configure-fedora-functions.sh.
+LOG_FILE=$(pwd -P) || {
+    echo "Failed to locate the current directory" >&2
+    exit 1
+}
+LOG_FILE=${LOG_FILE%/}/log.txt
+export LOG_FILE
+
+
 # Obtain the main memory size in GiB from /proc/meminfo.
 # MemTotal is reported in KiB; the swap calculation uses GiB.
 SIZE_MAIN_MEMORY=$(LC_ALL=C awk '
@@ -84,38 +94,41 @@ trap 'kill "$SUDO_KEEP_PID" 2>/dev/null' EXIT
 
 
 # Clean up log file.
-echo "" > log.txt
+echo "" > "$LOG_FILE" || {
+    echo "Failed to initialize log file: $LOG_FILE" >&2
+    exit 1
+}
 
 # A variable to detect Fujitsu with 11th Gen Intel CPU
 # If this variable is true, the system is a Fujitsu machine with an 11th Gen Intel CPU.
 FUJITSU_11TH_GEN_INTEL=$(cat /sys/devices/virtual/dmi/id/board_vendor | grep -q "FUJITSU" && lscpu | grep 'Model name' | grep -q '11th Gen Intel' )
 if [ $? -eq 0 ]; then
     FUJITSU_11TH_GEN_INTEL=true
-    echo "Detected Fujitsu with 11th Gen Intel CPU" >> log.txt
+    echo "Detected Fujitsu with 11th Gen Intel CPU" >> "$LOG_FILE"
 else
     FUJITSU_11TH_GEN_INTEL=false
-    echo "Fujitsu with 11th Gen Intel CPU not detected" >> log.txt
+    echo "Fujitsu with 11th Gen Intel CPU not detected" >> "$LOG_FILE"
 fi
 
-echo "Machine memory size: $SIZE_MAIN_MEMORY GiB" >> log.txt
-echo "Required virtual memory: $SIZE_VIRTUAL_MEMORY GiB" >> log.txt
+echo "Machine memory size: $SIZE_MAIN_MEMORY GiB" >> "$LOG_FILE"
+echo "Required virtual memory: $SIZE_VIRTUAL_MEMORY GiB" >> "$LOG_FILE"
 
-echo "----------------------------------------" >> log.txt
+echo "----------------------------------------" >> "$LOG_FILE"
 # Check whether flathub is added as source. 
 # If not, add flathub as a source
-echo "Checking for Flathub remote..." >> log.txt
+echo "Checking for Flathub remote..." >> "$LOG_FILE"
 if ! flatpak remotes | grep -q flathub; then
-    echo "Flathub remote not found. Adding Flathub..." >> log.txt
+    echo "Flathub remote not found. Adding Flathub..." >> "$LOG_FILE"
     flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
     if [ $? -eq 0 ]; then
-        echo "Flathub remote added successfully" >> log.txt
+        echo "Flathub remote added successfully" >> "$LOG_FILE"
     else
-        echo "Failed to add Flathub remote" >> log.txt
-        echo "Please check your network connection and try again." >> log.txt
-        echo "Aborting script." >> log.txt
+        echo "Failed to add Flathub remote" >> "$LOG_FILE"
+        echo "Please check your network connection and try again." >> "$LOG_FILE"
+        echo "Aborting script." >> "$LOG_FILE"
         exit 1
     fi
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 fi
 
 # Install Fcitx5 and Mozc
@@ -135,47 +148,47 @@ fi
 
 # Install bitwarden from flatpak.
 if [ "$BITWARDEN_ENABLED" = "true" ]; then
-    echo "Installing and configuring Bitwarden..." >> log.txt
+    echo "Installing and configuring Bitwarden..." >> "$LOG_FILE"
     install_and_configure_bitwarden
     if [ $? -eq 0 ]; then
-        echo "Bitwarden installation and configuration completed successfully" >> log.txt
+        echo "Bitwarden installation and configuration completed successfully" >> "$LOG_FILE"
     else
-        echo "Bitwarden installation and configuration failed" >> log.txt
+        echo "Bitwarden installation and configuration failed" >> "$LOG_FILE"
     fi
 
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 fi
 
 # Install the Visual studio code.
 if [ "$VS_CODE_ENABLED" = "true" ]; then
-    echo "Installing Visual Studio Code..." >> log.txt
+    echo "Installing Visual Studio Code..." >> "$LOG_FILE"
     install_vscode
     if [ $? -eq 0 ]; then
-        echo "Visual Studio Code installation completed successfully" >> log.txt
+        echo "Visual Studio Code installation completed successfully" >> "$LOG_FILE"
     else
-        echo "Visual Studio Code installation failed" >> log.txt
+        echo "Visual Studio Code installation failed" >> "$LOG_FILE"
     fi
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 fi
 
 if [ "$TAILSCALE_ENABLED" = "true" ]; then
-    echo "Installing Tailscale..." >> log.txt
+    echo "Installing Tailscale..." >> "$LOG_FILE"
     install_tailscale
     if [ $? -eq 0 ]; then
-        echo "Tailscale installation completed successfully" >> log.txt
+        echo "Tailscale installation completed successfully" >> "$LOG_FILE"
     else
-        echo "Tailscale installation failed" >> log.txt
+        echo "Tailscale installation failed" >> "$LOG_FILE"
     fi
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 fi
 
 if [ "$UPDATE_USER_DIRECTORY" = "true" ]; then
     # Update user directories
-    echo "Updating user directories..." >> log.txt
+    echo "Updating user directories..." >> "$LOG_FILE"
     LANG=C xdg-user-dirs-update --force
-    echo "User directories updated from Japanese to English" >> log.txt
+    echo "User directories updated from Japanese to English" >> "$LOG_FILE"
 
-    echo "Modifying Dolphin user places..." >> log.txt
+    echo "Modifying Dolphin user places..." >> "$LOG_FILE"
 
     user_places_failed=false
     modify_user_places "デスクトップ" "Desktop" || user_places_failed=true
@@ -189,11 +202,11 @@ if [ "$UPDATE_USER_DIRECTORY" = "true" ]; then
     modify_user_places "ビデオ" "Videos" || user_places_failed=true
 
     if [ "$user_places_failed" = true ]; then
-        echo "Some user directory migrations or Dolphin user places modifications failed" >> log.txt
+        echo "Some user directory migrations or Dolphin user places modifications failed" >> "$LOG_FILE"
     else
-        echo "Dolphin user places modification completed" >> log.txt
+        echo "Dolphin user places modification completed" >> "$LOG_FILE"
     fi
-    echo "----------------------------------------" >> log.txt
+    echo "----------------------------------------" >> "$LOG_FILE"
 fi
 
 if [ "$EXTEND_GRUB_TIMEOUT" = true ]; then
@@ -212,9 +225,9 @@ fi
 if [ "$ACPI_PATCH_ENABLED" = true ]; then
     apply_acpi_patch
 fi
-echo "All installation and modification steps completed" >> log.txt
+echo "All installation and modification steps completed" >> "$LOG_FILE"
 echo "All installation and modification steps completed"
-echo "logs can be found in log.txt" 
+echo "logs can be found in $LOG_FILE"
 echo "System will be automatically restart."
 for i in {10..1}; do printf "\r%2d" $i; sleep 1 ;done
 echo 

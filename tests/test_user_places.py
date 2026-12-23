@@ -16,6 +16,7 @@ class UserPlacesTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name)
+        self.log = self.home / "log.txt"
         self.source = self.home / JAPANESE
         self.destination = self.home / "Documents"
         self.xbel = self.home / ".local/share/user-places.xbel"
@@ -35,7 +36,7 @@ class UserPlacesTest(unittest.TestCase):
                 "true" if bookmark_optional else "",
             ],
             cwd=self.home,
-            env={**os.environ, "HOME": str(self.home), **(extra_env or {})},
+            env={**os.environ, "HOME": str(self.home), "LOG_FILE": str(self.log), **(extra_env or {})},
             capture_output=True,
             text=True,
         )
@@ -88,7 +89,7 @@ class UserPlacesTest(unittest.TestCase):
         self.assertEqual((self.destination / "file").read_text(), "destination")
         self.assertIn("Documents", self.xbel.read_text())
         self.assertNotIn(ENCODED, self.xbel.read_text())
-        self.assertIn("already exists", (self.home / "log.txt").read_text())
+        self.assertIn("already exists", self.log.read_text())
 
     def test_missing_bookmark_prevents_migration(self):
         self.source.mkdir()
@@ -120,7 +121,7 @@ class UserPlacesTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(source.exists())
         self.assertEqual((destination / "file").read_text(), "contents")
-        self.assertIn("No Dolphin shortcut", (self.home / "log.txt").read_text())
+        self.assertIn("No Dolphin shortcut", self.log.read_text())
 
     def test_optional_bookmark_allows_migration_without_user_places_file(self):
         source = self.home / "プロジェクト"
